@@ -1148,7 +1148,8 @@ async function start() {
   $('bDone').onclick = () => next(false);
   $('bPrev').onclick = prev;
   $('btnOpen').onclick = () => setOpen(!S.open);
-  $('btnStream').onclick = () => { document.body.classList.add('stream'); toast('Écran propre : Échap pour réafficher les boutons'); };
+  if (load('stream', false)) document.body.classList.add('stream');
+  $('btnStream').onclick = () => { document.body.classList.add('stream'); store('stream', true); toast('Écran propre : Échap pour réafficher les boutons'); };
   $('bPlay').onclick = () => engine && engine.toggle();
   const jump = d => { if (engine && P.dur) scrubTo(Math.min(P.dur - 1, Math.max(0, shownPos() + d)) / P.dur, true); };
   $('bBack').onclick = () => jump(-10);
@@ -1170,7 +1171,7 @@ async function start() {
   });
   bar.addEventListener('pointercancel', () => { drag = null; bar.classList.remove('dragging'); paint(); });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { document.body.classList.remove('stream'); closeDrawer(); return; }
+    if (e.key === 'Escape') { document.body.classList.remove('stream'); store('stream', false); closeDrawer(); return; }
     if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
     if (e.code === 'Space') { e.preventDefault(); engine && engine.toggle(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); $('bBack').click(); }
