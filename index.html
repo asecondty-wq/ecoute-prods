@@ -245,7 +245,6 @@
           </div>
           <span class="sp"></span>
           <div class="actions admin">
-            <button id="bSkip" title="Passer sans la compter comme écoutée">passer</button>
             <a id="bLink" target="_blank" rel="noopener" tabindex="-1"><button class="icon" title="Ouvrir le lien d'origine" aria-label="Ouvrir le lien d'origine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button></a>
             <button class="primary" id="bDone" title="Prod suivante (N)">suivante →</button>
           </div>
@@ -1080,7 +1079,6 @@ async function start() {
   $('btnLogout').onclick = () => { tokenExpired(); setStatus('Non connecté'); };
   $('btnNext').onclick = () => next(false);
   $('bDone').onclick = () => next(false);
-  $('bSkip').onclick = () => next(true);
   $('btnOpen').onclick = () => setOpen(!S.open);
   $('btnStream').onclick = () => { document.body.classList.add('stream'); toast('Écran propre : Échap pour réafficher les boutons'); };
   $('bPlay').onclick = () => engine && engine.toggle();
