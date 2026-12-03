@@ -998,6 +998,12 @@ function setVol(v) {
 }
 
 /* ---------- Affichage ---------- */
+// SoundCloud renvoie « Titre by Artiste » : on retire l'artiste, déjà affiché à part
+function nice(it) {
+  const t = it.title || '';
+  const suf = it.author ? ' by ' + it.author : '';
+  return suf && t.endsWith(suf) ? t.slice(0, -suf.length).trim() : t;
+}
 function coverEl(item, cls) {
   const ph = () => h('div', { class: cls + ' ph' }, (item.user || '?')[0].toUpperCase());
   if (!item.cover) return ph();
@@ -1038,7 +1044,7 @@ function paintArt() {
     artKey = key;
   }
   setBackground(bigCover(cur));
-  $('title').textContent = cur.title || 'chargement…';
+  $('title').textContent = nice(cur) || 'chargement…';
   $('author').textContent = cur.author || '';
   $('by').textContent = '@' + cur.user;
   $('platform').textContent = PLATFORM[cur.type];
@@ -1068,7 +1074,7 @@ function render(currentChanged = false) {
       h('div', { class: 'n' }, idx + 1),
       coverEl(it, 'thumb'),
       h('div', { style: 'min-width:0' },
-        h('div', { class: 'it-title' }, it.title || 'chargement…'),
+        h('div', { class: 'it-title' }, nice(it) || 'chargement…'),
         h('div', { class: 'it-sub' }, h('b', {}, '@' + it.user), ' · ' + PLATFORM[it.type])),
       h('div', { class: 'it-actions admin' },
         h('button', { class: 'icon', title: 'Écouter maintenant', 'aria-label': 'Écouter maintenant', onclick: () => playNow(it.key) }, svgIcon(I_PLAY)),
@@ -1081,7 +1087,7 @@ function render(currentChanged = false) {
   if (!S.history.length) hist.append(h('div', { class: 'help' }, 'Rien pour l\'instant.'));
   S.history.slice(0, 50).forEach(it => hist.append(h('div', { class: 'item' },
     coverEl(it, 'thumb'),
-    h('div', { style: 'min-width:0' }, h('div', { class: 'it-title' }, it.title || it.url), h('div', { class: 'it-sub' }, '@' + it.user + ' · ' + new Date(it.playedAt).toLocaleString('fr-FR'))),
+    h('div', { style: 'min-width:0' }, h('div', { class: 'it-title' }, nice(it) || it.url), h('div', { class: 'it-sub' }, '@' + it.user + ' · ' + new Date(it.playedAt).toLocaleString('fr-FR'))),
     h('a', { href: it.url, target: '_blank', rel: 'noopener' }, h('button', { class: 'icon' }, '↗')))));
 }
 
