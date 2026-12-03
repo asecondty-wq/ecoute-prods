@@ -73,7 +73,18 @@
   .now{grid-column:1;grid-row:2;display:flex;gap:44px;align-items:center;min-height:0;position:relative}
   .art{flex:0 0 auto;height:460px;aspect-ratio:1;border-radius:18px;overflow:hidden;position:relative;
     background:var(--glass);box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
-  .art.video{aspect-ratio:16/9}
+  .art.video{aspect-ratio:16/9;height:auto;width:700px}
+  .art iframe,.art .yt{pointer-events:none}
+  .veil{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;
+    transition:opacity .35s var(--ease);pointer-events:none;display:flex;align-items:center;justify-content:center}
+  .veil::after{content:"";position:absolute;inset:0;background:rgba(20,16,18,.35)}
+  .now.paused .art.video .veil{opacity:1}
+  .now.is-video{gap:40px}
+  .now.is-video .title{font-size:50px;letter-spacing:-1.8px}
+  .now.is-video .author{font-size:21px}
+  .now.is-video .meta-row{font-size:17px;gap:10px}
+  .now.is-video .player{padding:18px 20px 16px}
+  .now.is-video .vol input[type=range]{width:110px}
   .art img{width:100%;height:100%;object-fit:cover;display:block}
   .art .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:150px;font-weight:700;color:rgba(255,255,255,.18)}
   .art iframe,.art .yt{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -801,6 +812,7 @@ async function scEngine(item) {
 async function ytEngine(item, host) {
   await ytReady();
   const div = h('div', { class: 'yt' }); host.append(div);
+  host.append(h('div', { class: 'veil', style: `background-image:url("https://i.ytimg.com/vi/${item.id}/hqdefault.jpg")` }));
   let p, ok = false;
   await withTimeout(new Promise(res => {
     p = new YT.Player(div, {
@@ -966,8 +978,9 @@ let artKey = null;
 function paintArt() {
   const cur = S.current, art = $('art');
   $('now').classList.toggle('is-empty', !cur);
-  if (!cur) { artKey = null; art.replaceChildren(); setBackground(null); return; }
+  if (!cur) { artKey = null; art.replaceChildren(); $('now').classList.remove('is-video'); setBackground(null); return; }
   const isVideo = cur.type === 'youtube';
+  $('now').classList.toggle('is-video', isVideo);
   const key = cur.key + '|' + (cur.cover || '');
   if (artKey !== key && !(isVideo && artKey && artKey.startsWith(cur.key + '|'))) {
     art.classList.toggle('video', isVideo);
