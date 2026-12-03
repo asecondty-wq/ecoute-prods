@@ -917,10 +917,11 @@ function drawWave() {
       g.beginPath(); g.roundRect(i * (bw + gap), (H - bh) / 2, bw, bh, 1.5); g.fill();
     }
   } else {
-    const y = H / 2 - 3;
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.roundRect(0, y, W, 6, 3); g.fill();
-    g.fillStyle = played; g.beginPath(); g.roundRect(0, y, Math.max(6, W * pct), 6, 3); g.fill();
-    g.beginPath(); g.arc(Math.max(7, W * pct), H / 2, 9, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+    const r = 10, y = H / 2 - 3, x0 = r + 2, w = W - 2 * x0, x = x0 + w * pct;
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.roundRect(x0, y, w, 6, 3); g.fill();
+    if (pct > 0) { g.fillStyle = played; g.beginPath(); g.roundRect(x0, y, Math.max(6, w * pct), 6, 3); g.fill(); }
+    g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 8; g.shadowOffsetY = 2;
+    g.beginPath(); g.arc(x, H / 2, r, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.restore();
   }
 }
 
