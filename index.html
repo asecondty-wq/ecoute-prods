@@ -208,7 +208,7 @@ const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem('pq_' +
 const store = (k, v) => localStorage.setItem('pq_' + k, JSON.stringify(v));
 
 const DEFAULTS = {
-  clientId: '', title: '🎧 Soumettre ma prod', cost: 500, maxPerUser: 1,
+  clientId: 'eqwbgbylzyis51ko97muorint2cr8p', title: '🎧 Soumettre ma prod', cost: 500, maxPerUser: 1,
   deleteRewardMsg: true, deleteChatLinks: false, confirmInChat: true, command: '!prod'
 };
 const S = {
@@ -222,6 +222,7 @@ const S = {
   open: load('open', true),
   mode: 'points', // 'points' (récompense) ou 'chat' (commande !prod) si la chaîne n'est pas affiliée
 };
+if (!S.settings.clientId) S.settings.clientId = DEFAULTS.clientId;
 const persist = () => { store('queue', S.queue); store('history', S.history); store('current', S.current); };
 
 const SCOPES = ['channel:manage:redemptions', 'user:read:chat', 'user:write:chat', 'moderator:manage:chat_messages'];
