@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Écoute de prods — file d'attente</title>
+<style>
+  :root{
+    --bg:#0c0a12; --panel:#15121f; --panel2:#1d1929; --line:#2b2540;
+    --text:#ece8f6; --muted:#9a93b3; --accent:#a77bff; --accent2:#5ee0c1;
+    --danger:#ff6b81; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font:15px/1.4 Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);
+    border-radius:10px;padding:8px 12px;transition:background .15s,border-color .15s}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#120c22;font-weight:700}
+  button.primary:hover{filter:brightness(1.1)}
+  button.ghost{background:transparent}
+  button.icon{padding:6px 9px;font-size:14px;line-height:1}
+  button.danger:hover{border-color:var(--danger);color:var(--danger)}
+  input[type=text],input[type=number],input[type=password]{width:100%;background:var(--bg);
+    border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  input:focus{outline:none;border-color:var(--accent)}
+
+  .app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+  header{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid var(--line)}
+  header h1{font-size:18px;margin:0;letter-spacing:.3px}
+  header .sp{flex:1}
+  .pill{font-size:13px;padding:5px 10px;border-radius:999px;background:var(--panel2);
+    border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .dot.on{background:var(--accent2);box-shadow:0 0 8px var(--accent2)}
+  .dot.err{background:var(--danger)}
+
+  main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:20px 22px;min-height:0}
+
+  /* Lecture en cours */
+  .now{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px;display:flex;flex-direction:column;gap:20px;min-height:0;overflow:auto}
+  .now-top{display:flex;gap:26px;align-items:flex-start}
+  .cover{flex:0 0 auto;width:300px;height:300px;border-radius:12px;object-fit:cover;
+    background:linear-gradient(135deg,#2a1f4a,#0f2b2a);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .cover.ph{display:flex;align-items:center;justify-content:center;font-size:90px;font-weight:800;color:rgba(255,255,255,.22)}
+  .meta{min-width:0;display:flex;flex-direction:column;gap:10px;padding-top:6px}
+  .label{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
+  .title{font-size:34px;font-weight:800;line-height:1.1;word-break:break-word}
+  .author{font-size:18px;color:var(--muted)}
+  .by{font-size:20px;margin-top:6px}
+  .by b{color:var(--accent2)}
+  .badge{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;background:var(--panel2);
+    border:1px solid var(--line);color:var(--muted);width:max-content}
+  .player{width:100%}
+  .player iframe{width:100%;border:0;border-radius:12px;display:block}
+  .player audio{width:100%}
+  .now-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .empty-now{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;color:var(--muted);gap:10px}
+  .empty-now .big{font-size:28px;font-weight:800;color:var(--text)}
+
+  /* File */
+  .queue{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    display:flex;flex-direction:column;min-height:0}
+  .queue-head{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .queue-head h2{margin:0;font-size:16px}
+  .count{background:var(--accent);color:#120c22;font-weight:800;border-radius:999px;padding:1px 9px;font-size:13px}
+  .list{flex:1;overflow:auto;padding:8px}
+  .item{display:grid;grid-template-columns:22px 52px minmax(0,1fr) auto;gap:10px;align-items:center;
+    padding:8px;border-radius:10px}
+  .item:hover{background:var(--panel2)}
+  .item .n{color:var(--muted);font-size:13px;text-align:right}
+  .thumb{width:52px;height:52px;border-radius:8px;object-fit:cover;background:linear-gradient(135deg,#2a1f4a,#0f2b2a)}
+  .thumb.ph{display:flex;align-items:center;justify-content:center;font-weight:800;color:rgba(255,255,255,.3)}
+  .it-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .it-sub{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .it-actions{display:flex;gap:4px;opacity:.35;transition:opacity .15s}
+  .item:hover .it-actions{opacity:1}
+  .empty-list{color:var(--muted);text-align:center;padding:40px 16px}
+  .manual{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+
+  /* Réglages */
+  .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:10}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--panel);
+    border-left:1px solid var(--line);transform:translateX(100%);transition:transform .2s;z-index:11;
+    overflow:auto;padding:22px;display:flex;flex-direction:column;gap:18px}
+  .drawer.open{transform:none}
+  .drawer-bg.open{display:block}
+  .drawer h3{margin:0;font-size:18px}
+  .drawer h4{margin:6px 0 0;font-size:14px;color:var(--accent);text-transform:uppercase;letter-spacing:1px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:13px;color:var(--muted)}
+  .row{display:flex;gap:10px;align-items:center}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+  .check input{margin-top:3px;accent-color:var(--accent)}
+  .help{font-size:13px;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .help ol{margin:6px 0 0;padding-left:18px}
+  .help li{margin:4px 0}
+  code{background:var(--panel2);padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}
+  .hist .item{grid-template-columns:52px minmax(0,1fr) auto}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);
+    border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:20;opacity:0;
+    transition:opacity .2s;pointer-events:none;max-width:90vw}
+  .toast.show{opacity:1}
+
+  body.stream .admin{display:none !important}
+  @media (max-width:1000px){main{grid-template-columns:1fr}.now-top{flex-direction:column}.cover{width:220px;height:220px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🎧 Écoute de prods</h1>
+    <span class="pill"><span class="dot" id="statusDot"></span><span id="statusText">Non connecté</span></span>
+    <button class="ghost" id="btnOpen" title="Ouvrir ou fermer les envois (met la récompense en pause)">File ouverte</button>
+    <span class="sp"></span>
+    <button class="ghost admin" id="btnStream" title="Cache les boutons pour un rendu propre à l'écran">Mode écran propre</button>
+    <button class="ghost" id="btnSettings">⚙ Réglages</button>
+  </header>
+
+  <main>
+    <section class="now" id="now"></section>
+    <aside class="queue">
+      <div class="queue-head">
+        <h2>File d'attente</h2><span class="count" id="count">0</span>
+        <span class="sp" style="flex:1"></span>
+        <button class="primary admin" id="btnNext">Prod suivante ▶</button>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="manual admin">
+        <input type="text" id="manualUrl" placeholder="Ajouter un lien à la main (test)">
+        <button id="btnManual">Ajouter</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="drawer-bg" id="drawerBg"></div>
+<div class="drawer" id="drawer">
+  <div class="row"><h3>Réglages</h3><span style="flex:1"></span><button class="ghost icon" id="btnClose">✕</button></div>
+
+  <div class="help">
+    <b>Première installation (une seule fois)</b>
+    <ol>
+      <li>Va sur <code>dev.twitch.tv/console/apps</code> → <i>Register Your Application</i>.</li>
+      <li>Nom : ce que tu veux. Catégorie : <i>Broadcaster Suite</i>. Type de client : <i>Public</i>.</li>
+      <li>Dans <i>OAuth Redirect URLs</i>, colle exactement : <code id="redirectUrl"></code></li>
+      <li>Copie le <i>Client ID</i> ici, enregistre, puis clique sur « Se connecter avec Twitch ».</li>
+    </ol>
+    La récompense « points de chaîne » est créée automatiquement à la connexion.
+  </div>
+
+  <h4>Connexion Twitch</h4>
+  <div class="field"><label>Client ID</label><input type="text" id="sClientId" placeholder="ex : abcd1234…"></div>
+  <div class="row">
+    <button class="primary" id="btnConnect">Se connecter avec Twitch</button>
+    <button class="danger" id="btnLogout">Déconnexion</button>
+  </div>
+
+  <h4>Récompense</h4>
+  <div class="field"><label>Nom de la récompense</label><input type="text" id="sTitle" maxlength="45"></div>
+  <div class="row">
+    <div class="field" style="flex:1"><label>Coût (points)</label><input type="number" id="sCost" min="1"></div>
+    <div class="field" style="flex:1"><label>Max de prods par viewer dans la file</label><input type="number" id="sMax" min="0"></div>
+  </div>
+  <label class="check"><input type="checkbox" id="sDelete"> Effacer du chat le message de la récompense (le lien reste caché)</label>
+  <label class="check"><input type="checkbox" id="sDeleteLinks"> Effacer aussi les liens de prods collés directement dans le chat (hors modos)</label>
+  <label class="check"><input type="checkbox" id="sConfirm"> Répondre dans le chat (« ta prod est dans la file, position 3 »)</label>
+  <button class="primary" id="btnSave">Enregistrer</button>
+
+  <h4>Déjà écoutées</h4>
+  <div class="hist" id="hist"></div>
+  <div class="row">
+    <button class="danger" id="btnClearHist">Vider l'historique</button>
+    <button class="danger" id="btnClearQueue">Vider la file (rembourse)</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Stockage ---------- */
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem('pq_' + k)); return v ?? d; } catch { return d; } };
+const store = (k, v) => localStorage.setItem('pq_' + k, JSON.stringify(v));
+
+const DEFAULTS = {
+  clientId: '', title: '🎧 Soumettre ma prod', cost: 500, maxPerUser: 1,
+  deleteRewardMsg: true, deleteChatLinks: false, confirmInChat: true
+};
+const S = {
+  settings: Object.assign({}, DEFAULTS, load('settings', {})),
+  token: load('token', null),
+  rewardId: load('rewardId', null),
+  queue: load('queue', []),
+  history: load('history', []),
+  current: load('current', null),
+  user: null, // {id, login}
+  open: true,
+};
+const persist = () => { store('queue', S.queue); store('history', S.history); store('current', S.current); };
+
+const SCOPES = ['channel:manage:redemptions', 'user:read:chat', 'user:write:chat', 'moderator:manage:chat_messages'];
+const REDIRECT = location.origin + location.pathname;
+
+/* ---------- Petits utilitaires ---------- */
+const $ = id => document.getElementById(id);
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3500); }
+function setStatus(text, kind) { $('statusText').textContent = text; $('statusDot').className = 'dot' + (kind ? ' ' + kind : ''); }
+
+/* ---------- Analyse des liens ---------- */
+const PLATFORM = { youtube: 'YouTube', soundcloud: 'SoundCloud', spotify: 'Spotify', drive: 'Google Drive', audio: 'Fichier audio' };
+const LINK_RE = /(?:https?:\/\/)?(?:[\w-]+\.)*(?:soundcloud\.com|youtu\.be|youtube\.com|spotify\.com|drive\.google\.com|dropbox\.com)\/\S+/i;
+
+function extractUrl(text) {
+  if (!text) return null;
+  const m = text.match(/https?:\/\/\S+/i) || text.match(LINK_RE);
+  if (!m) return null;
+  let u = m[0].replace(/[)\]}>,.;!?]+$/, '');
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u;
+}
+
+function parseLink(raw) {
+  let u; try { u = new URL(raw); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const host = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
+  const seg = u.pathname.split('/').filter(Boolean);
+
+  if (host === 'youtu.be' || host.endsWith('youtube.com')) {
+    let id = host === 'youtu.be' ? seg[0] : (['shorts', 'live', 'embed'].includes(seg[0]) ? seg[1] : u.searchParams.get('v'));
+    if (!id || !/^[\w-]{6,}$/.test(id)) return null;
+    return { type: 'youtube', id, url: 'https://www.youtube.com/watch?v=' + id, cover: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+  }
+  if (host === 'soundcloud.com' || host === 'on.soundcloud.com') {
+    if (!seg.length) return null;
+    return { type: 'soundcloud', url: 'https://' + host + u.pathname + (u.search || '') };
+  }
+  if (host === 'open.spotify.com') {
+    const i = seg.indexOf('track');
+    const id = i >= 0 ? seg[i + 1] : null;
+    if (!id || !/^[A-Za-z0-9]+$/.test(id)) return null;
+    return { type: 'spotify', id, url: 'https://open.spotify.com/track/' + id };
+  }
+  if (host === 'drive.google.com') {
+    const i = seg.indexOf('d');
+    const id = (i >= 0 ? seg[i + 1] : null) || u.searchParams.get('id');
+    if (!id || !/^[\w-]+$/.test(id)) return null;
+    return { type: 'drive', id, url: raw, title: 'Fichier Google Drive' };
+  }
+  if (host.endsWith('dropbox.com')) {
+    u.searchParams.delete('dl'); u.searchParams.set('raw', '1');
+    const name = decodeURIComponent(seg[seg.length - 1] || 'Fichier Dropbox');
+    return { type: 'audio', url: raw, src: u.toString(), title: name.replace(/\.(mp3|wav|m4a|ogg|flac|aac)$/i, '') };
+  }
+  if (/\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(u.pathname)) {
+    const name = decodeURIComponent(seg[seg.length - 1]);
+    return { type: 'audio', url: raw, src: raw, title: name.replace(/\.[^.]+$/, '') };
+  }
+  return null;
+}
+
+async function fetchMeta(item) {
+  const enc = encodeURIComponent(item.url);
+  const tries = [];
+  if (item.type === 'soundcloud') tries.push(`https://soundcloud.com/oembed?format=json&url=${enc}`);
+  if (item.type === 'spotify') tries.push(`https://open.spotify.com/oembed?url=${enc}`);
+  if (['youtube', 'soundcloud', 'spotify'].includes(item.type)) tries.push(`https://noembed.com/embed?url=${enc}`);
+  for (const t of tries) {
+    try {
+      const r = await fetch(t); if (!r.ok) continue;
+      const j = await r.json(); if (j.error) continue;
+      item.title = j.title || item.title;
+      item.author = j.author_name || item.author;
+      if (j.thumbnail_url && item.type !== 'youtube') item.cover = j.thumbnail_url.replace('-large.', '-t500x500.');
+      break;
+    } catch { /* on essaie le suivant */ }
+  }
+  if (!item.title) item.title = PLATFORM[item.type] + ' — ' + item.user;
+  persist(); render();
+}
+
+/* ---------- API Twitch ---------- */
+async function helix(method, path, body) {
+  const r = await fetch('https://api.twitch.tv/helix' + path, {
+    method,
+    headers: { 'Client-Id': S.settings.clientId, 'Authorization': 'Bearer ' + S.token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 401) { tokenExpired(); throw new Error('Session Twitch expirée'); }
+  const txt = await r.text();
+  const data = txt ? JSON.parse(txt) : null;
+  if (!r.ok) { const e = new Error((data && data.message) || ('Erreur ' + r.status)); e.status = r.status; throw e; }
+  return data;
+}
+
+function tokenExpired() {
+  S.token = null; store('token', null); S.user = null;
+  closeWS();
+  setStatus('Reconnexion à Twitch nécessaire', 'err');
+}
+
+function login() {
+  if (!S.settings.clientId) { toast('Colle d\'abord ton Client ID dans les réglages'); openDrawer(); return; }
+  const state = Math.random().toString(36).slice(2);
+  sessionStorage.setItem('pq_state', state);
+  const p = new URLSearchParams({ response_type: 'token', client_id: S.settings.clientId, redirect_uri: REDIRECT, scope: SCOPES.join(' '), state });
+  location.href = 'https://id.twitch.tv/oauth2/authorize?' + p;
+}
+
+function readOAuthReturn() {
+  if (!location.hash.includes('access_token') && !location.hash.includes('error')) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', REDIRECT);
+  if (p.get('error')) { toast('Connexion refusée : ' + (p.get('error_description') || p.get('error'))); return; }
+  if (p.get('state') !== sessionStorage.getItem('pq_state')) { toast('Connexion ignorée (state invalide)'); return; }
+  S.token = p.get('access_token'); store('token', S.token);
+}
+
+async function validate() {
+  const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + S.token } });
+  if (!r.ok) { tokenExpired(); return false; }
+  const j = await r.json();
+  S.user = { id: j.user_id, login: j.login };
+  return true;
+}
+
+async function ensureReward() {
+  const uid = S.user.id;
+  const res = await helix('GET', `/channel_points/custom_rewards?broadcaster_id=${uid}&only_manageable_rewards=true`);
+  let reward = res.data.find(r => r.id === S.rewardId) || res.data.find(r => r.title === S.settings.title);
+  if (!reward) {
+    try {
+      const c = await helix('POST', `/channel_points/custom_rewards?broadcaster_id=${uid}`, {
+        title: S.settings.title, cost: Number(S.settings.cost) || 500,
+        prompt: 'Colle le lien de ta prod (SoundCloud, YouTube, Spotify, Google Drive ou Dropbox). Le lien ne s\'affiche pas dans le chat.',
+        is_user_input_required: true, background_color: '#A77BFF'
+      });
+      reward = c.data[0];
+      toast('Récompense « ' + reward.title + ' » créée sur ta chaîne');
+    } catch (e) {
+      if (/DUPLICATE/i.test(e.message)) throw new Error('Une récompense avec ce nom existe déjà (créée à la main). Supprime-la sur Twitch ou change le nom ici.');
+      if (e.status === 403) throw new Error('Twitch refuse de créer la récompense : les points de chaîne ne sont peut-être pas activés sur ta chaîne.');
+      throw e;
+    }
+  }
+  S.rewardId = reward.id; store('rewardId', S.rewardId);
+  S.open = !reward.is_paused;
+  renderOpen();
+}
+
+async function syncReward() {
+  if (!S.user || !S.rewardId) return;
+  await helix('PATCH', `/channel_points/custom_rewards?broadcaster_id=${S.user.id}&id=${S.rewardId}`, {
+    title: S.settings.title, cost: Number(S.settings.cost) || 500
+  });
+}
+
+async function setOpen(open) {
+  if (!S.user || !S.rewardId) { toast('Connecte-toi à Twitch d\'abord'); return; }
+  try {
+    await helix('PATCH', `/channel_points/custom_rewards?broadcaster_id=${S.user.id}&id=${S.rewardId}`, { is_paused: !open });
+    S.open = open; renderOpen();
+    toast(open ? 'Envois ouverts' : 'Envois fermés (récompense en pause)');
+  } catch (e) { toast(e.message); }
+}
+
+async function setRedemption(item, status) {
+  if (!S.user || !item.redemptionId || !item.rewardId) return;
+  try {
+    await helix('PATCH', `/channel_points/custom_rewards/redemptions?broadcaster_id=${S.user.id}&reward_id=${item.rewardId}&id=${item.redemptionId}`, { status });
+  } catch (e) { console.warn('Statut de récompense non mis à jour', e); }
+}
+
+async function chat(msg) {
+  if (!S.settings.confirmInChat || !S.user) return;
+  try { await helix('POST', '/chat/messages', { broadcaster_id: S.user.id, sender_id: S.user.id, message: msg }); }
+  catch (e) { console.warn('Message chat non envoyé', e); }
+}
+
+async function deleteMsg(id) {
+  try { await helix('DELETE', `/moderation/chat?broadcaster_id=${S.user.id}&moderator_id=${S.user.id}&message_id=${id}`); }
+  catch (e) { console.warn('Message non effacé', e); }
+}
+
+/* ---------- EventSub (temps réel) ---------- */
+let ws = null, kaTimer = null, kaSeconds = 30, wantWS = false, retryT = null;
+
+function closeWS() { wantWS = false; clearTimeout(kaTimer); clearTimeout(retryT); if (ws) { ws.onclose = null; ws.close(); ws = null; } }
+
+function openWS(url = 'wss://eventsub.wss.twitch.tv/ws', isReconnect = false) {
+  wantWS = true;
+  const sock = new WebSocket(url);
+  sock.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    const type = m.metadata.message_type;
+    armKeepalive();
+    if (type === 'session_welcome') {
+      kaSeconds = m.payload.session.keepalive_timeout_seconds || 30;
+      if (isReconnect) { const old = ws; ws = sock; if (old && old !== sock) { old.onclose = null; old.close(); } }
+      else { ws = sock; subscribe(m.payload.session.id); }
+    } else if (type === 'session_reconnect') {
+      openWS(m.payload.session.reconnect_url, true);
+    } else if (type === 'notification') {
+      onEvent(m.metadata.subscription_type, m.payload.event);
+    } else if (type === 'revocation') {
+      setStatus('Abonnement Twitch révoqué, reconnecte-toi', 'err');
+    }
+  };
+  sock.onclose = () => {
+    if (sock !== ws || !wantWS) return;
+    setStatus('Connexion perdue, nouvelle tentative…', 'err');
+    retryT = setTimeout(() => openWS(), 5000);
+  };
+}
+
+function armKeepalive() {
+  clearTimeout(kaTimer);
+  kaTimer = setTimeout(() => { if (ws) { ws.close(); } }, (kaSeconds + 10) * 1000);
+}
+
+async function subscribe(sessionId) {
+  const uid = S.user.id;
+  const transport = { method: 'websocket', session_id: sessionId };
+  try {
+    await helix('POST', '/eventsub/subscriptions', {
+      type: 'channel.channel_points_custom_reward_redemption.add', version: '1',
+      condition: { broadcaster_user_id: uid, reward_id: S.rewardId }, transport
+    });
+    await helix('POST', '/eventsub/subscriptions', {
+      type: 'channel.chat.message', version: '1',
+      condition: { broadcaster_user_id: uid, user_id: uid }, transport
+    });
+    setStatus('Connecté · @' + S.user.login, 'on');
+  } catch (e) { setStatus('Erreur : ' + e.message, 'err'); }
+}
+
+function onEvent(type, e) {
+  if (type === 'channel.chat.message') {
+    if (e.channel_points_custom_reward_id && e.channel_points_custom_reward_id === S.rewardId) {
+      if (S.settings.deleteRewardMsg) deleteMsg(e.message_id);
+      return;
+    }
+    if (S.settings.deleteChatLinks && e.message && LINK_RE.test(e.message.text || '')) {
+      const privileged = (e.badges || []).some(b => ['broadcaster', 'moderator'].includes(b.set_id));
+      if (!privileged) {
+        deleteMsg(e.message_id);
+        chat(`@${e.chatter_user_name} pour envoyer ta prod, passe par la récompense « ${S.settings.title} » 🎧`);
+      }
+    }
+    return;
+  }
+  if (type === 'channel.channel_points_custom_reward_redemption.add') onRedemption(e);
+}
+
+function onRedemption(e) {
+  const base = { redemptionId: e.id, rewardId: e.reward.id };
+  const url = extractUrl(e.user_input);
+  const parsed = url && parseLink(url);
+  if (!parsed) {
+    setRedemption(base, 'CANCELED');
+    chat(`@${e.user_name} je n'ai pas reconnu ton lien (SoundCloud, YouTube, Spotify, Drive ou Dropbox). Tes points sont remboursés.`);
+    toast('Lien refusé de ' + e.user_name + ' (remboursé)');
+    return;
+  }
+  const max = Number(S.settings.maxPerUser) || 0;
+  const already = S.queue.filter(i => i.login === e.user_login).length + (S.current && S.current.login === e.user_login ? 1 : 0);
+  if (max > 0 && already >= max) {
+    setRedemption(base, 'CANCELED');
+    chat(`@${e.user_name} tu as déjà ${already} prod${already > 1 ? 's' : ''} dans la file. Points remboursés, réessaie après ton passage !`);
+    return;
+  }
+  addItem(Object.assign(parsed, base, { user: e.user_name, login: e.user_login }));
+  chat(`@${e.user_name} ta prod est dans la file, position ${S.queue.length} 🎧`);
+}
+
+/* ---------- File ---------- */
+function addItem(item) {
+  item.key = item.redemptionId || ('m' + Date.now() + Math.random().toString(36).slice(2, 6));
+  item.addedAt = Date.now();
+  S.queue.push(item);
+  persist(); render();
+  toast('Nouvelle prod de ' + item.user);
+  fetchMeta(item);
+}
+
+function next(refundCurrent = false) {
+  if (S.current) {
+    setRedemption(S.current, refundCurrent ? 'CANCELED' : 'FULFILLED');
+    if (!refundCurrent) { S.history.unshift(Object.assign({}, S.current, { playedAt: Date.now() })); S.history = S.history.slice(0, 200); }
+  }
+  S.current = S.queue.shift() || null;
+  persist(); render(true);
+}
+
+function playNow(key) {
+  const i = S.queue.findIndex(x => x.key === key); if (i < 0) return;
+  const [it] = S.queue.splice(i, 1);
+  if (S.current) { S.queue.unshift(S.current); }
+  S.current = it; persist(); render(true);
+}
+
+function move(key, d) {
+  const i = S.queue.findIndex(x => x.key === key); const j = i + d;
+  if (i < 0 || j < 0 || j >= S.queue.length) return;
+  [S.queue[i], S.queue[j]] = [S.queue[j], S.queue[i]]; persist(); render();
+}
+
+function removeItem(key) {
+  const i = S.queue.findIndex(x => x.key === key); if (i < 0) return;
+  const [it] = S.queue.splice(i, 1);
+  setRedemption(it, 'CANCELED');
+  persist(); render(); toast('Prod retirée, points remboursés');
+}
+
+/* ---------- Affichage ---------- */
+function coverEl(item, cls) {
+  if (item.cover) {
+    const img = h('img', { class: cls, src: item.cover, alt: '', referrerpolicy: 'no-referrer' });
+    img.onerror = () => img.replaceWith(h('div', { class: cls + ' ph' }, (item.user || '?')[0].toUpperCase()));
+    return img;
+  }
+  return h('div', { class: cls + ' ph' }, (item.user || '?')[0].toUpperCase());
+}
+
+function playerEl(item) {
+  const box = h('div', { class: 'player' });
+  const frame = (src, height, extra = {}) => h('iframe', Object.assign({ src, height, allow: 'autoplay; encrypted-media; fullscreen', loading: 'eager' }, extra));
+  switch (item.type) {
+    case 'youtube': box.append(frame(`https://www.youtube.com/embed/${item.id}?autoplay=1&rel=0`, 400, { allowfullscreen: '' })); break;
+    case 'soundcloud': box.append(frame(`https://w.soundcloud.com/player/?url=${encodeURIComponent(item.url)}&auto_play=true&hide_related=true&show_comments=false&show_reposts=false&visual=false&color=%23a77bff`, 166)); break;
+    case 'spotify': box.append(frame(`https://open.spotify.com/embed/track/${item.id}?autoplay=1`, 152)); break;
+    case 'drive': box.append(frame(`https://drive.google.com/file/d/${item.id}/preview`, 120)); break;
+    case 'audio': box.append(h('audio', { src: item.src, controls: '', autoplay: '', preload: 'auto' })); break;
+  }
+  return box;
+}
+
+let lastPlayerKey = null;
+function render(forcePlayer = false) {
+  // Lecture en cours
+  const now = $('now');
+  const cur = S.current;
+  const key = cur ? cur.key : null;
+  if (forcePlayer || key !== lastPlayerKey || !now.querySelector('.player')) {
+    now.replaceChildren();
+    lastPlayerKey = key;
+    if (!cur) {
+      now.append(h('div', { class: 'empty-now' },
+        h('div', { class: 'big' }, S.queue.length ? 'Prêt pour la prochaine prod' : 'Aucune prod en cours'),
+        h('div', {}, S.queue.length ? 'Clique sur « Prod suivante ▶ » pour lancer l\'écoute.' : `Utilise la récompense « ${S.settings.title} » pour envoyer ta prod.`)));
+    } else {
+      const isYT = cur.type === 'youtube';
+      now.append(
+        h('div', { class: 'now-top' },
+          isYT ? null : coverEl(cur, 'cover'),
+          h('div', { class: 'meta' },
+            h('div', { class: 'label' }, 'En écoute'),
+            h('div', { class: 'title', id: 'curTitle' }, cur.title || 'Chargement…'),
+            h('div', { class: 'author', id: 'curAuthor' }, cur.author || ''),
+            h('div', { class: 'by' }, 'Envoyée par ', h('b', {}, cur.user)),
+            h('span', { class: 'badge' }, PLATFORM[cur.type]))),
+        playerEl(cur),
+        h('div', { class: 'now-actions admin' },
+          h('button', { class: 'primary', onclick: () => next(false) }, '✓ Terminée, suivante'),
+          h('button', { class: 'danger', onclick: () => next(true), title: 'Passe la prod et rend les points' }, '↩ Passer et rembourser'),
+          h('a', { href: cur.url, target: '_blank', rel: 'noopener' }, h('button', { class: 'ghost' }, 'Ouvrir le lien')))
+      );
+    }
+  } else if (cur) {
+    // métadonnées arrivées après coup : on met à jour sans recharger le player
+    $('curTitle').textContent = cur.title || 'Chargement…';
+    $('curAuthor').textContent = cur.author || '';
+    const c = now.querySelector('.cover.ph');
+    if (c && cur.cover) c.replaceWith(coverEl(cur, 'cover'));
+  }
+
+  // File
+  $('count').textContent = S.queue.length;
+  const list = $('list'); list.replaceChildren();
+  if (!S.queue.length) list.append(h('div', { class: 'empty-list' }, 'La file est vide.'));
+  S.queue.forEach((it, idx) => {
+    list.append(h('div', { class: 'item' },
+      h('div', { class: 'n' }, idx + 1),
+      coverEl(it, 'thumb'),
+      h('div', { style: 'min-width:0' },
+        h('div', { class: 'it-title' }, it.title || 'Chargement…'),
+        h('div', { class: 'it-sub' }, '@' + it.user + ' · ' + PLATFORM[it.type])),
+      h('div', { class: 'it-actions admin' },
+        h('button', { class: 'icon', title: 'Écouter maintenant', onclick: () => playNow(it.key) }, '▶'),
+        h('button', { class: 'icon', title: 'Monter', onclick: () => move(it.key, -1) }, '↑'),
+        h('button', { class: 'icon', title: 'Descendre', onclick: () => move(it.key, 1) }, '↓'),
+        h('button', { class: 'icon danger', title: 'Retirer et rembourser', onclick: () => removeItem(it.key) }, '✕'))));
+  });
+  $('btnNext').textContent = S.current ? 'Prod suivante ▶' : 'Lancer la file ▶';
+
+  // Historique
+  const hist = $('hist'); hist.replaceChildren();
+  if (!S.history.length) hist.append(h('div', { class: 'empty-list', style: 'padding:12px' }, 'Rien pour l\'instant.'));
+  S.history.slice(0, 50).forEach(it => hist.append(h('div', { class: 'item' },
+    coverEl(it, 'thumb'),
+    h('div', { style: 'min-width:0' }, h('div', { class: 'it-title' }, it.title || it.url), h('div', { class: 'it-sub' }, '@' + it.user + ' · ' + new Date(it.playedAt).toLocaleString('fr-FR'))),
+    h('a', { href: it.url, target: '_blank', rel: 'noopener' }, h('button', { class: 'icon' }, '↗')))));
+}
+
+function renderOpen() {
+  const b = $('btnOpen');
+  b.textContent = S.open ? '● Envois ouverts' : '○ Envois fermés';
+  b.style.color = S.open ? 'var(--accent2)' : 'var(--muted)';
+}
+
+/* ---------- Réglages ---------- */
+function openDrawer() { fillSettings(); $('drawer').classList.add('open'); $('drawerBg').classList.add('open'); }
+function closeDrawer() { $('drawer').classList.remove('open'); $('drawerBg').classList.remove('open'); }
+function fillSettings() {
+  const s = S.settings;
+  $('sClientId').value = s.clientId; $('sTitle').value = s.title; $('sCost').value = s.cost; $('sMax').value = s.maxPerUser;
+  $('sDelete').checked = s.deleteRewardMsg; $('sDeleteLinks').checked = s.deleteChatLinks; $('sConfirm').checked = s.confirmInChat;
+}
+async function saveSettings() {
+  const s = S.settings;
+  const before = { title: s.title, cost: s.cost };
+  s.clientId = $('sClientId').value.trim();
+  s.title = ($('sTitle').value.trim() || DEFAULTS.title).slice(0, 45);
+  s.cost = Math.max(1, parseInt($('sCost').value, 10) || DEFAULTS.cost);
+  s.maxPerUser = Math.max(0, parseInt($('sMax').value, 10) || 0);
+  s.deleteRewardMsg = $('sDelete').checked; s.deleteChatLinks = $('sDeleteLinks').checked; s.confirmInChat = $('sConfirm').checked;
+  store('settings', s);
+  if (S.user && (before.title !== s.title || before.cost !== s.cost)) {
+    try { await syncReward(); toast('Réglages enregistrés et récompense mise à jour'); }
+    catch (e) { toast('Enregistré, mais récompense non mise à jour : ' + e.message); }
+  } else toast('Réglages enregistrés');
+  render();
+}
+
+/* ---------- Démarrage ---------- */
+async function start() {
+  $('redirectUrl').textContent = REDIRECT;
+  readOAuthReturn();
+  render(true); renderOpen();
+
+  $('btnSettings').onclick = openDrawer; $('btnClose').onclick = closeDrawer; $('drawerBg').onclick = closeDrawer;
+  $('btnSave').onclick = saveSettings;
+  $('btnConnect').onclick = () => { saveSettings(); login(); };
+  $('btnLogout').onclick = () => { tokenExpired(); setStatus('Non connecté'); };
+  $('btnNext').onclick = () => next(false);
+  $('btnOpen').onclick = () => setOpen(!S.open);
+  $('btnStream').onclick = () => { document.body.classList.add('stream'); toast('Écran propre : appuie sur Échap pour réafficher les boutons'); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.body.classList.remove('stream'); closeDrawer(); } });
+  $('btnManual').onclick = () => {
+    const url = extractUrl($('manualUrl').value.trim()); const p = url && parseLink(url);
+    if (!p) { toast('Lien non reconnu'); return; }
+    addItem(Object.assign(p, { user: S.user ? S.user.login : 'moi', login: S.user ? S.user.login : 'moi' }));
+    $('manualUrl').value = '';
+  };
+  $('manualUrl').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnManual').click(); });
+  $('btnClearHist').onclick = () => { if (confirm('Vider l\'historique ?')) { S.history = []; persist(); render(); } };
+  $('btnClearQueue').onclick = () => {
+    if (!confirm('Vider la file et rembourser tout le monde ?')) return;
+    S.queue.forEach(it => setRedemption(it, 'CANCELED')); S.queue = []; persist(); render();
+  };
+
+  if (!S.settings.clientId) { setStatus('À configurer'); openDrawer(); return; }
+  if (!S.token) { setStatus('Non connecté'); return; }
+  setStatus('Connexion…');
+  try {
+    if (!(await validate())) return;
+    await ensureReward();
+    openWS();
+    setInterval(validate, 60 * 60 * 1000); // Twitch demande une validation toutes les heures
+  } catch (e) { setStatus(e.message, 'err'); toast(e.message); }
+}
+start();
+})();
+</script>
+</body>
+</html>
