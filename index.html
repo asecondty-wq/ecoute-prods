@@ -155,12 +155,15 @@
   .list{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
     grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;column-gap:28px;align-content:start}
   .list:has(.empty-list){display:block}
-  .list .item{grid-template-columns:22px 42px minmax(0,1fr) auto;gap:12px;padding:3px 4px;min-height:0}
+  .list .item{gap:12px;padding:3px 4px;min-height:0}
   .list .thumb{width:42px;height:42px;border-radius:6px}
   .list .it-title{font-size:16px}
   .list .it-sub{font-size:13px}
   .list .item .n{font-size:14px}
   .list .it-actions .icon{width:30px;height:30px}
+  .list .item{grid-template-columns:22px 42px minmax(0,1fr);position:relative}
+  .list .it-actions{position:absolute;right:2px;top:50%;transform:translateY(-50%);gap:2px;padding:3px;
+    border-radius:999px;background:rgba(20,16,18,.88);box-shadow:0 4px 14px rgba(0,0,0,.35)}
   .item{display:grid;grid-template-columns:28px 56px minmax(0,1fr) auto;gap:16px;align-items:center;
     padding:9px 6px;border-top:1px solid rgba(255,255,255,.07)}
   .item:first-child,.list .item:nth-child(5n+1){border-top:0}
