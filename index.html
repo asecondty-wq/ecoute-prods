@@ -18,7 +18,7 @@
     font:400 18px/1.4 var(--font);-webkit-font-smoothing:antialiased}
   button,input{font:inherit;color:inherit}
   a{color:inherit;text-decoration:none}
-  button{cursor:pointer;border:1px solid var(--stroke);background:var(--glass);border-radius:999px;
+  button{white-space:nowrap;cursor:pointer;border:1px solid var(--stroke);background:var(--glass);border-radius:999px;
     padding:9px 18px;font-weight:500;transition:background .2s var(--ease),border-color .2s var(--ease),transform .15s var(--ease)}
   button:hover{background:var(--glass-2);border-color:rgba(255,255,255,.22)}
   button:active{transform:scale(.97)}
@@ -608,6 +608,14 @@ async function subscribe(sessionId) {
   const uid = S.user.id;
   const transport = { method: 'websocket', session_id: sessionId };
   try {
+    // Une seule page active à la fois : on supprime les abonnements laissés par d'anciennes pages
+    const types = ['channel.chat.message', 'channel.channel_points_custom_reward_redemption.add'];
+    for (const type of types) {
+      const old = await helix('GET', '/eventsub/subscriptions?type=' + type);
+      for (const sub of (old && old.data) || []) {
+        if (sub.transport && sub.transport.session_id !== sessionId) await helix('DELETE', '/eventsub/subscriptions?id=' + sub.id).catch(() => {});
+      }
+    }
     if (S.mode === 'points' && S.rewardId) await helix('POST', '/eventsub/subscriptions', {
       type: 'channel.channel_points_custom_reward_redemption.add', version: '1',
       condition: { broadcaster_user_id: uid, reward_id: S.rewardId }, transport
