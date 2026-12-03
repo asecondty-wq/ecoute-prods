@@ -22,6 +22,7 @@
     padding:9px 18px;font-weight:500;transition:background .2s var(--ease),border-color .2s var(--ease),transform .15s var(--ease)}
   button:hover{background:var(--glass-2);border-color:rgba(255,255,255,.22)}
   button:active{transform:scale(.97)}
+  button:disabled{opacity:.35;cursor:default;transform:none}
   button.primary{background:var(--text);color:var(--base);border-color:var(--text);font-weight:600}
   button.primary:hover{background:var(--handle);border-color:var(--handle);color:#fff}
   button.ghost{background:transparent;border-color:transparent}
@@ -269,6 +270,7 @@
           <span class="sp"></span>
           <div class="actions admin">
             <a id="bLink" target="_blank" rel="noopener" tabindex="-1"><button class="icon" title="Ouvrir le lien d'origine" aria-label="Ouvrir le lien d'origine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button></a>
+            <button class="icon" id="bPrev" title="Prod précédente (B)" aria-label="Prod précédente"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 5.8v12.4a.8.8 0 0 1-1.2.7L9 12.7a.8.8 0 0 1 0-1.4l8.8-6.2a.8.8 0 0 1 1.2.7z"/></svg></button>
             <button class="primary" id="bDone" title="Prod suivante (N)">suivante →</button>
           </div>
         </div>
@@ -312,7 +314,7 @@
   <label class="check"><input type="checkbox" id="sChat"> Laisser la place pour le chat (colonne de droite, 400 px)</label>
 
   <h4>Raccourcis clavier</h4>
-  <div class="kbd"><b>Espace</b><span>lecture / pause</span><b>← →</b><span>reculer / avancer de 10 s</span><b>↑ ↓</b><span>volume</span><b>N</b><span>terminée, prod suivante</span><b>Échap</b><span>réafficher les boutons</span></div>
+  <div class="kbd"><b>Espace</b><span>lecture / pause</span><b>← →</b><span>reculer / avancer de 10 s</span><b>↑ ↓</b><span>volume</span><b>N</b><span>prod suivante</span><b>B</b><span>prod précédente</span><b>Échap</b><span>réafficher les boutons</span></div>
 
   <h4>Connexion Twitch</h4>
   <div class="field"><label>Client ID</label><input type="text" id="sClientId"></div>
@@ -741,6 +743,15 @@ function next(refundCurrent = false) {
   persist(); render(true);
 }
 
+function prev() {
+  const last = S.history.shift();
+  if (!last) { toast('Aucune prod précédente'); return; }
+  delete last.playedAt;
+  if (S.current) S.queue.unshift(S.current);
+  S.current = last;
+  persist(); render(true);
+}
+
 function playNow(key) {
   const i = S.queue.findIndex(x => x.key === key); if (i < 0) return;
   const [it] = S.queue.splice(i, 1);
@@ -1042,6 +1053,7 @@ function render(currentChanged = false) {
   $('stWait').textContent = S.queue.length;
   $('count').textContent = S.queue.length || '';
   $('btnNext').textContent = S.current ? 'prod suivante →' : 'lancer la file →';
+  $('bPrev').disabled = !S.history.length;
   $('stage').classList.toggle('no-cam', !S.settings.camZone);
   $('stage').classList.toggle('no-chat', !S.settings.chatZone);
 
@@ -1129,6 +1141,7 @@ async function start() {
   $('btnLogout').onclick = () => { tokenExpired(); setStatus('Non connecté'); };
   $('btnNext').onclick = () => next(false);
   $('bDone').onclick = () => next(false);
+  $('bPrev').onclick = prev;
   $('btnOpen').onclick = () => setOpen(!S.open);
   $('btnStream').onclick = () => { document.body.classList.add('stream'); toast('Écran propre : Échap pour réafficher les boutons'); };
   $('bPlay').onclick = () => engine && engine.toggle();
@@ -1160,6 +1173,7 @@ async function start() {
     else if (e.key === 'ArrowUp') { e.preventDefault(); setVol(vol() + 5); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); setVol(vol() - 5); }
     else if (e.key === 'n' || e.key === 'N') next(false);
+    else if (e.key === 'b' || e.key === 'B') prev();
   });
   $('btnManual').onclick = () => {
     const url = extractUrl($('manualUrl').value.trim()); const p = url && parseLink(url);
