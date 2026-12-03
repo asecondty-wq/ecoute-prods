@@ -160,7 +160,9 @@
     <button class="danger" id="btnLogout">Déconnexion</button>
   </div>
 
-  <h4>Récompense</h4>
+  <h4>Envoi des prods</h4>
+  <div class="help">Si ta chaîne est affiliée ou partenaire, les viewers passent par une récompense de points de chaîne. Sinon, ils tapent la commande ci-dessous suivie du lien, et leur message est effacé tout de suite.</div>
+  <div class="field"><label>Commande chat (si pas affilié)</label><input type="text" id="sCommand"></div>
   <div class="field"><label>Nom de la récompense</label><input type="text" id="sTitle" maxlength="45"></div>
   <div class="row">
     <div class="field" style="flex:1"><label>Coût (points)</label><input type="number" id="sCost" min="1"></div>
@@ -191,7 +193,7 @@ const store = (k, v) => localStorage.setItem('pq_' + k, JSON.stringify(v));
 
 const DEFAULTS = {
   clientId: '', title: '🎧 Soumettre ma prod', cost: 500, maxPerUser: 1,
-  deleteRewardMsg: true, deleteChatLinks: false, confirmInChat: true
+  deleteRewardMsg: true, deleteChatLinks: false, confirmInChat: true, command: '!prod'
 };
 const S = {
   settings: Object.assign({}, DEFAULTS, load('settings', {})),
@@ -201,7 +203,8 @@ const S = {
   history: load('history', []),
   current: load('current', null),
   user: null, // {id, login}
-  open: true,
+  open: load('open', true),
+  mode: 'points', // 'points' (récompense) ou 'chat' (commande !prod) si la chaîne n'est pas affiliée
 };
 const persist = () => { store('queue', S.queue); store('history', S.history); store('current', S.current); };
 
@@ -344,7 +347,13 @@ async function validate() {
 
 async function ensureReward() {
   const uid = S.user.id;
-  const res = await helix('GET', `/channel_points/custom_rewards?broadcaster_id=${uid}&only_manageable_rewards=true`);
+  let res;
+  try { res = await helix('GET', `/channel_points/custom_rewards?broadcaster_id=${uid}&only_manageable_rewards=true`); }
+  catch (e) {
+    if (e.status === 403) { S.mode = 'chat'; S.rewardId = null; renderOpen(); return; }
+    throw e;
+  }
+  S.mode = 'points';
   let reward = res.data.find(r => r.id === S.rewardId) || res.data.find(r => r.title === S.settings.title);
   if (!reward) {
     try {
@@ -367,14 +376,19 @@ async function ensureReward() {
 }
 
 async function syncReward() {
-  if (!S.user || !S.rewardId) return;
+  if (!S.user || !S.rewardId || S.mode !== 'points') return;
   await helix('PATCH', `/channel_points/custom_rewards?broadcaster_id=${S.user.id}&id=${S.rewardId}`, {
     title: S.settings.title, cost: Number(S.settings.cost) || 500
   });
 }
 
 async function setOpen(open) {
-  if (!S.user || !S.rewardId) { toast('Connecte-toi à Twitch d\'abord'); return; }
+  if (S.mode === 'chat' || !S.rewardId) {
+    S.open = open; store('open', open); renderOpen();
+    toast(open ? 'Envois ouverts' : 'Envois fermés');
+    return;
+  }
+  if (!S.user) { toast('Connecte-toi à Twitch d\'abord'); return; }
   try {
     await helix('PATCH', `/channel_points/custom_rewards?broadcaster_id=${S.user.id}&id=${S.rewardId}`, { is_paused: !open });
     S.open = open; renderOpen();
@@ -440,7 +454,7 @@ async function subscribe(sessionId) {
   const uid = S.user.id;
   const transport = { method: 'websocket', session_id: sessionId };
   try {
-    await helix('POST', '/eventsub/subscriptions', {
+    if (S.mode === 'points' && S.rewardId) await helix('POST', '/eventsub/subscriptions', {
       type: 'channel.channel_points_custom_reward_redemption.add', version: '1',
       condition: { broadcaster_user_id: uid, reward_id: S.rewardId }, transport
     });
@@ -448,7 +462,7 @@ async function subscribe(sessionId) {
       type: 'channel.chat.message', version: '1',
       condition: { broadcaster_user_id: uid, user_id: uid }, transport
     });
-    setStatus('Connecté · @' + S.user.login, 'on');
+    setStatus('Connecté · @' + S.user.login + (S.mode === 'chat' ? ' · commande ' + S.settings.command : ' · points de chaîne'), 'on');
   } catch (e) { setStatus('Erreur : ' + e.message, 'err'); }
 }
 
@@ -458,16 +472,40 @@ function onEvent(type, e) {
       if (S.settings.deleteRewardMsg) deleteMsg(e.message_id);
       return;
     }
-    if (S.settings.deleteChatLinks && e.message && LINK_RE.test(e.message.text || '')) {
+    const text = (e.message && e.message.text || '').trim();
+    const cmd = (S.settings.command || '!prod').toLowerCase();
+    if (S.mode === 'chat' && (text.toLowerCase().startsWith(cmd + ' ') || text.toLowerCase() === cmd)) {
+      deleteMsg(e.message_id);
+      onChatSubmit(e, text.slice(cmd.length).trim());
+      return;
+    }
+    if (S.settings.deleteChatLinks && LINK_RE.test(text)) {
       const privileged = (e.badges || []).some(b => ['broadcaster', 'moderator'].includes(b.set_id));
       if (!privileged) {
         deleteMsg(e.message_id);
-        chat(`@${e.chatter_user_name} pour envoyer ta prod, passe par la récompense « ${S.settings.title} » 🎧`);
+        chat(`@${e.chatter_user_name} pour envoyer ta prod, ${howTo()} 🎧`);
       }
     }
     return;
   }
   if (type === 'channel.channel_points_custom_reward_redemption.add') onRedemption(e);
+}
+
+function howTo() {
+  return S.mode === 'chat' ? `tape ${S.settings.command} suivi du lien` : `passe par la récompense « ${S.settings.title} »`;
+}
+
+function onChatSubmit(e, input) {
+  const name = e.chatter_user_name, login = e.chatter_user_login;
+  if (!S.open) { chat(`@${name} la file est fermée pour le moment.`); return; }
+  const url = extractUrl(input);
+  const parsed = url && parseLink(url);
+  if (!parsed) { chat(`@${name} lien non reconnu. Tape ${S.settings.command} suivi d'un lien SoundCloud, YouTube, Spotify, Drive ou Dropbox.`); return; }
+  const max = Number(S.settings.maxPerUser) || 0;
+  const already = S.queue.filter(i => i.login === login).length + (S.current && S.current.login === login ? 1 : 0);
+  if (max > 0 && already >= max) { chat(`@${name} tu as déjà une prod dans la file, attends ton passage !`); return; }
+  addItem(Object.assign(parsed, { user: name, login }));
+  chat(`@${name} ta prod est dans la file, position ${S.queue.length} 🎧 (lien masqué)`);
 }
 
 function onRedemption(e) {
@@ -565,7 +603,7 @@ function render(forcePlayer = false) {
     if (!cur) {
       now.append(h('div', { class: 'empty-now' },
         h('div', { class: 'big' }, S.queue.length ? 'Prêt pour la prochaine prod' : 'Aucune prod en cours'),
-        h('div', {}, S.queue.length ? 'Clique sur « Prod suivante ▶ » pour lancer l\'écoute.' : `Utilise la récompense « ${S.settings.title} » pour envoyer ta prod.`)));
+        h('div', {}, S.queue.length ? 'Clique sur « Prod suivante ▶ » pour lancer l\'écoute.' : `Pour envoyer ta prod, ${howTo()}.`)));
     } else {
       const isYT = cur.type === 'youtube';
       now.append(
@@ -632,6 +670,7 @@ function closeDrawer() { $('drawer').classList.remove('open'); $('drawerBg').cla
 function fillSettings() {
   const s = S.settings;
   $('sClientId').value = s.clientId; $('sTitle').value = s.title; $('sCost').value = s.cost; $('sMax').value = s.maxPerUser;
+  $('sCommand').value = s.command;
   $('sDelete').checked = s.deleteRewardMsg; $('sDeleteLinks').checked = s.deleteChatLinks; $('sConfirm').checked = s.confirmInChat;
 }
 async function saveSettings() {
@@ -641,6 +680,7 @@ async function saveSettings() {
   s.title = ($('sTitle').value.trim() || DEFAULTS.title).slice(0, 45);
   s.cost = Math.max(1, parseInt($('sCost').value, 10) || DEFAULTS.cost);
   s.maxPerUser = Math.max(0, parseInt($('sMax').value, 10) || 0);
+  s.command = ($('sCommand').value.trim().split(/\s+/)[0] || '!prod');
   s.deleteRewardMsg = $('sDelete').checked; s.deleteChatLinks = $('sDeleteLinks').checked; s.confirmInChat = $('sConfirm').checked;
   store('settings', s);
   if (S.user && (before.title !== s.title || before.cost !== s.cost)) {
