@@ -62,8 +62,8 @@
   .cta .k{background:var(--handle);color:#fff;font-weight:700;border-radius:999px;padding:3px 12px;font-size:17px}
   .cta b{color:var(--text);font-weight:600}
   .sp{flex:1}
-  .stat{display:flex;align-items:baseline;gap:8px;color:var(--dim);font-size:17px;white-space:nowrap}
-  .stat b{font-size:28px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .stats{display:flex;align-items:baseline;gap:10px;margin-left:6px;color:var(--faint);font-size:15px;white-space:nowrap}
+  .stats b{font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
   .adminbar{display:flex;align-items:center;gap:6px;font-size:15px}
   .pill{font-size:14px;padding:7px 14px;border-radius:999px;display:flex;align-items:center;gap:8px;color:var(--dim)}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
@@ -232,9 +232,8 @@
   <header class="top">
     <div class="brand">écoute de prods</div>
     <div class="cta glass"><span class="k" id="ctaCmd">!prod</span><b>+ ton lien</b> dans le chat pour envoyer ta prod</div>
+    <div class="stats"><span><b id="stDone">0</b> écoutées</span><span class="sep" aria-hidden="true">·</span><span><b id="stWait">0</b> en attente</span></div>
     <span class="sp"></span>
-    <div class="stat"><b id="stDone">0</b> écoutées</div>
-    <div class="stat"><b id="stWait">0</b> en attente</div>
     <div class="adminbar admin">
       <span class="pill glass"><span class="dot" id="statusDot"></span><span id="statusText">Non connecté</span></span>
       <button class="ghost" id="btnOpen">envois ouverts</button>
