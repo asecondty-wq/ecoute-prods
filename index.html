@@ -152,10 +152,18 @@
   .next-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
   .next-head h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.8px}
   .count{color:var(--handle);font-weight:700;font-size:18px}
-  .list{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+  .list{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;column-gap:28px;align-content:start}
+  .list:has(.empty-list){display:block}
+  .list .item{grid-template-columns:22px 42px minmax(0,1fr) auto;gap:12px;padding:3px 4px;min-height:0}
+  .list .thumb{width:42px;height:42px;border-radius:6px}
+  .list .it-title{font-size:16px}
+  .list .it-sub{font-size:13px}
+  .list .item .n{font-size:14px}
+  .list .it-actions .icon{width:30px;height:30px}
   .item{display:grid;grid-template-columns:28px 56px minmax(0,1fr) auto;gap:16px;align-items:center;
     padding:9px 6px;border-top:1px solid rgba(255,255,255,.07)}
-  .item:first-child{border-top:0}
+  .item:first-child,.list .item:nth-child(5n+1){border-top:0}
   .item .n{color:var(--faint);font-size:16px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
   .thumb{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--glass)}
   .thumb.ph{display:flex;align-items:center;justify-content:center;font-weight:700;color:rgba(255,255,255,.3)}
@@ -1035,7 +1043,7 @@ function render(currentChanged = false) {
   $('stage').classList.toggle('no-chat', !S.settings.chatZone);
 
   const list = $('list'); list.replaceChildren();
-  const MAX = S.settings.camZone ? 4 : 4;
+  const MAX = 10;
   if (!S.queue.length) {
     const e = h('div', { class: 'empty-list' }, 'la file est vide. tape ', h('code', {}, cmd), ' suivi de ton lien dans le chat pour passer en premier.');
     list.append(e);
@@ -1053,7 +1061,6 @@ function render(currentChanged = false) {
         h('button', { class: 'icon', title: 'Descendre', 'aria-label': 'Descendre', onclick: () => move(it.key, 1) }, svgIcon(I_DOWN)),
         h('button', { class: 'icon', title: 'Retirer', 'aria-label': 'Retirer', onclick: () => removeItem(it.key) }, svgIcon(I_X)))));
   });
-  if (S.queue.length > MAX) list.append(h('div', { class: 'more' }, '+ ' + (S.queue.length - MAX) + ' autre' + (S.queue.length - MAX > 1 ? 's' : '') + ' dans la file'));
 
   const hist = $('hist'); hist.replaceChildren();
   if (!S.history.length) hist.append(h('div', { class: 'help' }, 'Rien pour l\'instant.'));
