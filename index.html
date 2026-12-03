@@ -285,12 +285,15 @@ async function fetchMeta(item) {
   const tries = [];
   if (item.type === 'soundcloud') tries.push(`https://soundcloud.com/oembed?format=json&url=${enc}`);
   if (item.type === 'spotify') tries.push(`https://open.spotify.com/oembed?url=${enc}`);
+  if (item.type === 'youtube') tries.push(`https://www.youtube.com/oembed?format=json&url=${enc}`);
   if (['youtube', 'soundcloud', 'spotify'].includes(item.type)) tries.push(`https://noembed.com/embed?url=${enc}`);
   for (const t of tries) {
     try {
       const r = await fetch(t); if (!r.ok) continue;
       const j = await r.json(); if (j.error) continue;
-      item.title = j.title || item.title;
+      const t = (j.title && j.title !== item.url) ? j.title : ((j.html || '').match(/title="([^"]+)"/) || [])[1];
+      if (!t) continue;
+      item.title = t.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
       item.author = j.author_name || item.author;
       if (j.thumbnail_url && item.type !== 'youtube') item.cover = j.thumbnail_url.replace('-large.', '-t500x500.');
       break;
