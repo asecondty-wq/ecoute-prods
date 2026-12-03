@@ -307,9 +307,9 @@ async function fetchMeta(item) {
     try {
       const r = await fetch(t); if (!r.ok) continue;
       const j = await r.json(); if (j.error) continue;
-      const t = (j.title && j.title !== item.url) ? j.title : ((j.html || '').match(/title="([^"]+)"/) || [])[1];
-      if (!t) continue;
-      item.title = t.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+      const name = (j.title && j.title !== item.url) ? j.title : ((j.html || '').match(/title="([^"]+)"/) || [])[1];
+      if (!name) continue;
+      item.title = name.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
       item.author = j.author_name || item.author;
       if (j.thumbnail_url && item.type !== 'youtube') item.cover = j.thumbnail_url.replace('-large.', '-t500x500.');
       break;
