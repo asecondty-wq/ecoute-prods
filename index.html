@@ -26,7 +26,9 @@
   button.primary:hover{background:var(--handle);border-color:var(--handle);color:#fff}
   button.ghost{background:transparent;border-color:transparent}
   button.ghost:hover{background:var(--glass)}
-  button.icon{width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+  button.icon{width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 auto}
+  button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--handle);outline-offset:3px}
+  ::selection{background:var(--handle);color:#fff}
 
   /* ---------- Fond d'ambiance ---------- */
   #bg{position:fixed;inset:0;overflow:hidden;z-index:0;
@@ -75,8 +77,7 @@
   .art img{width:100%;height:100%;object-fit:cover;display:block}
   .art .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:150px;font-weight:700;color:rgba(255,255,255,.18)}
   .art iframe,.art .yt{position:absolute;inset:0;width:100%;height:100%;border:0}
-  .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
-  .label{font-size:17px;font-weight:600;color:var(--handle);display:flex;align-items:center;gap:10px;text-transform:lowercase}
+  .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
   .eq{display:inline-flex;gap:3px;align-items:flex-end;height:16px}
   .eq i{width:3px;background:var(--handle);border-radius:2px;height:30%;animation:eq 1s var(--ease) infinite}
   .eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}.eq i:nth-child(4){animation-delay:.1s}
@@ -85,29 +86,39 @@
   .title{font-size:64px;font-weight:700;letter-spacing:-2.4px;line-height:1;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:4px}
   .author{font-size:24px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .meta-row{display:flex;gap:10px;align-items:center;margin-top:4px;flex-wrap:wrap}
-  .by{font-size:19px;padding:8px 16px;border-radius:999px;color:var(--dim)}
-  .by b{color:var(--handle);font-weight:600}
-  .chip{font-size:15px;font-weight:600;padding:8px 14px;border-radius:999px;color:var(--text)}
+  .meta-row{display:flex;gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap;font-size:19px;color:var(--dim)}
+  .live{display:inline-flex;align-items:center;gap:10px;color:var(--handle);font-weight:600}
+  .sep{color:var(--faint)}
+  .by b{color:var(--text);font-weight:600}
+  .chip{color:var(--dim)}
 
   /* lecteur */
-  .player{margin-top:18px;padding:20px 24px 16px;border-radius:18px}
+  .player{margin-top:22px;padding:22px 24px 18px;border-radius:18px}
   .bar{position:relative;height:72px;cursor:pointer}
   .bar canvas{position:absolute;inset:0;width:100%;height:100%}
   .times{display:flex;justify-content:space-between;font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:6px}
-  .controls{display:flex;align-items:center;gap:12px;margin-top:10px}
-  .play{width:64px;height:64px;padding:0;border-radius:50%;background:var(--text);color:var(--base);border:0;
-    display:inline-flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .controls{display:flex;align-items:center;gap:10px;margin-top:12px;min-width:0}
+  .controls > *{flex:0 0 auto}
+  .play{width:60px;height:60px;padding:0;border-radius:50%;background:var(--text);color:var(--base);border:0;
+    display:inline-flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
   .play:hover{background:var(--handle);color:#fff}
-  .play svg{width:26px;height:26px}
-  .ctl{height:44px;min-width:56px;padding:0 14px;font-size:15px;font-weight:600}
-  .vol{display:flex;align-items:center;gap:10px;margin-left:8px;color:var(--dim)}
-  .vol svg{width:22px;height:22px}
-  .vol.off{opacity:.4}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:170px;height:6px;border-radius:999px;
+  .play svg{width:24px;height:24px}
+  .ctl{width:48px;height:48px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+    background:transparent;border-color:transparent;color:var(--dim)}
+  .ctl:hover{color:var(--text);background:var(--glass)}
+  .ctl svg{width:26px;height:26px}
+  .vol{display:flex;align-items:center;gap:10px;margin-left:10px;color:var(--dim)}
+  .vol svg{width:22px;height:22px;flex:0 0 auto}
+  .vol.off input{opacity:.35}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:140px;height:6px;border-radius:999px;
     background:linear-gradient(90deg,var(--text) var(--v,80%),rgba(255,255,255,.18) var(--v,80%));outline:none}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--text);border:0;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-  .vol .note{font-size:13px;color:var(--faint)}
+  .vol .note{font-size:13px;color:var(--faint);white-space:nowrap}
+  .controls .sp{flex:1 1 auto;min-width:8px}
+  .actions{display:flex;align-items:center;gap:8px}
+  .actions button{height:48px;padding:0 22px;font-size:16px}
+  .actions .icon{width:48px;height:48px;padding:0}
+  .actions .icon svg{width:20px;height:20px}
 
   .empty{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;gap:20px;padding-right:40px}
   .now.is-empty .art,.now.is-empty .info{display:none}
@@ -123,11 +134,7 @@
   .bottom{grid-column:1;grid-row:3;display:grid;grid-template-columns:640px minmax(0,1fr);gap:32px;min-height:0}
   .stage.no-cam .bottom{grid-template-columns:minmax(0,1fr)}
   .stage.no-cam .cam{display:none}
-  .zone{position:relative;border-radius:var(--radius);border:1px dashed rgba(255,255,255,.14);
-    background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015))}
-  .zone .zl{position:absolute;left:16px;top:12px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--faint)}
-  body.stream .zone{border-style:solid;border-color:rgba(255,255,255,.07)}
-  body.stream .zone .zl{display:none}
+  .zone{pointer-events:none}
   .cam{align-self:end;height:360px}
   .next{display:flex;flex-direction:column;min-height:0;padding:20px 22px 14px}
   .next-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
@@ -144,7 +151,7 @@
   .it-sub{font-size:15px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .it-sub b{color:var(--handle);font-weight:500}
   .it-actions{display:flex;gap:4px;opacity:0;transition:opacity .2s}
-  .item:hover .it-actions{opacity:1}
+  .item:hover .it-actions,.item:focus-within .it-actions{opacity:1}
   .more{color:var(--faint);font-size:15px;padding:8px 6px 0}
   .empty-list{color:var(--dim);font-size:20px;padding:18px 6px;line-height:1.5}
   .empty-list code{font:600 18px var(--font);background:var(--glass-2);padding:3px 10px;border-radius:999px;color:var(--text)}
@@ -215,30 +222,32 @@
   <section class="now is-empty" id="now">
     <div class="art" id="art"></div>
     <div class="info">
-      <div class="label"><span class="eq"><i></i><i></i><i></i><i></i></span>en écoute</div>
       <div class="title" id="title"></div>
       <div class="author" id="author"></div>
       <div class="meta-row">
-        <span class="by glass">envoyée par <b id="by"></b></span>
-        <span class="chip glass" id="platform"></span>
+        <span class="live"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>en écoute</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="by">envoyée par <b id="by"></b></span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="chip" id="platform"></span>
       </div>
       <div class="player glass">
         <div class="bar" id="bar"><canvas id="wave"></canvas></div>
         <div class="times"><span id="tPos">0:00</span><span id="tDur">0:00</span></div>
         <div class="controls">
-          <button class="ctl" id="bBack" title="Reculer de 10 s (←)">−10</button>
-          <button class="play" id="bPlay" title="Lecture / pause (Espace)"></button>
-          <button class="ctl" id="bFwd" title="Avancer de 10 s (→)">+10</button>
+          <button class="ctl" id="bBack" title="Reculer de 10 s (←)" aria-label="Reculer de 10 secondes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4.5h4.5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none" font-family="inherit">10</text></svg></button>
+          <button class="play" id="bPlay" title="Lecture / pause (Espace)" aria-label="Lecture ou pause"></button>
+          <button class="ctl" id="bFwd" title="Avancer de 10 s (→)" aria-label="Avancer de 10 secondes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v4.5h-4.5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none" font-family="inherit">10</text></svg></button>
           <div class="vol" id="volBox" title="Volume (↑ / ↓)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
-            <input type="range" id="vol" min="0" max="100">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+            <input type="range" id="vol" min="0" max="100" aria-label="Volume">
             <span class="note" id="volNote"></span>
           </div>
           <span class="sp"></span>
-          <div class="row admin">
-            <button class="primary" id="bDone" title="Prod suivante (N)">terminée, suivante →</button>
-            <button id="bSkip" title="Passer sans la compter">passer</button>
-            <a id="bLink" target="_blank" rel="noopener"><button class="ghost">ouvrir</button></a>
+          <div class="actions admin">
+            <button id="bSkip" title="Passer sans la compter comme écoutée">passer</button>
+            <a id="bLink" target="_blank" rel="noopener" tabindex="-1"><button class="icon" title="Ouvrir le lien d'origine" aria-label="Ouvrir le lien d'origine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button></a>
+            <button class="primary" id="bDone" title="Prod suivante (N)">suivante →</button>
           </div>
         </div>
       </div>
@@ -251,7 +260,7 @@
   </section>
 
   <section class="bottom">
-    <div class="cam zone" id="camZone"><span class="zl">cam</span></div>
+    <div class="cam zone" id="camZone" aria-hidden="true"></div>
     <div class="next glass">
       <div class="next-head">
         <h2>à suivre</h2><span class="count" id="count">0</span>
@@ -266,7 +275,7 @@
     </div>
   </section>
 
-  <aside class="chat zone" id="chatZone"><span class="zl">chat</span></aside>
+  <div class="chat zone" id="chatZone" aria-hidden="true"></div>
 </div>
 
 <div id="engines"></div>
@@ -276,9 +285,9 @@
   <div class="row"><h3>Réglages</h3><span style="flex:1"></span><button class="ghost icon" id="btnClose">✕</button></div>
 
   <h4>Mise en page (OBS)</h4>
-  <div class="help">La page est un canevas 1920×1080 qui s'adapte à la fenêtre. Les zones « cam » et « chat » sont des emplacements vides : place ta webcam et ton chat par-dessus dans OBS.</div>
-  <label class="check"><input type="checkbox" id="sCam"> Zone cam (en bas à gauche, 640×360)</label>
-  <label class="check"><input type="checkbox" id="sChat"> Zone chat (colonne de droite)</label>
+  <div class="help">La page est un canevas 1920×1080 qui s'adapte à la fenêtre. Les places réservées restent vides et invisibles : pose ta webcam et ton chat dessus dans OBS.</div>
+  <label class="check"><input type="checkbox" id="sCam"> Laisser la place pour la cam (en bas à gauche, 640×360)</label>
+  <label class="check"><input type="checkbox" id="sChat"> Laisser la place pour le chat (colonne de droite, 400 px)</label>
 
   <h4>Raccourcis clavier</h4>
   <div class="kbd"><b>Espace</b><span>lecture / pause</span><b>← →</b><span>reculer / avancer de 10 s</span><b>↑ ↓</b><span>volume</span><b>N</b><span>terminée, prod suivante</span><b>Échap</b><span>réafficher les boutons</span></div>
@@ -732,6 +741,8 @@ function removeItem(key) {
 
 
 /* ---------- Lecteur maison ---------- */
+const svgIcon = d => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; return t.content.firstChild; };
+const I_PLAY = '<path d="M7 5v14l11-7z" fill="currentColor" stroke="none"/>', I_UP = '<path d="m6 15 6-6 6 6"/>', I_DOWN = '<path d="m6 9 6 6 6-6"/>', I_X = '<path d="M6 6l12 12M18 6 6 18"/>';
 const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="14" y="4" width="4.5" height="16" rx="1.2"/></svg>';
 const P = { pos: 0, dur: 0, playing: false, wave: null, seed: 1 };
@@ -823,7 +834,7 @@ async function spEngine(item) {
   try { ctrl.play(); } catch {}
   return { play: () => ctrl.resume(), pause: () => ctrl.pause(), toggle: () => ctrl.togglePlay(), seek: s => ctrl.seek(s),
     setVolume: () => {}, destroy: () => { try { ctrl.destroy(); } catch {} }, canVolume: false,
-    volNote: 'volume Spotify : règle-le dans OBS' };
+    volNote: 'volume via OBS' };
 }
 
 function audioEngine(src, onFail) {
@@ -860,7 +871,7 @@ async function loadPlayer() {
         toast('Drive ne donne pas le fichier directement : lecteur Drive affiché');
         $('art').classList.add('video');
         $('art').replaceChildren(h('iframe', { src: `https://drive.google.com/file/d/${item.id}/preview`, allow: 'autoplay' }));
-        engine = { play() {}, pause() {}, toggle() {}, seek() {}, setVolume() {}, destroy() {}, canVolume: false, volNote: 'utilise le lecteur Drive' };
+        engine = { play() {}, pause() {}, toggle() {}, seek() {}, setVolume() {}, destroy() {}, canVolume: false, volNote: 'volume dans le lecteur Drive' };
         paintState();
       });
     }
@@ -998,10 +1009,10 @@ function render(currentChanged = false) {
         h('div', { class: 'it-title' }, it.title || 'chargement…'),
         h('div', { class: 'it-sub' }, h('b', {}, '@' + it.user), ' · ' + PLATFORM[it.type])),
       h('div', { class: 'it-actions admin' },
-        h('button', { class: 'icon', title: 'Écouter maintenant', onclick: () => playNow(it.key) }, '▶'),
-        h('button', { class: 'icon', title: 'Monter', onclick: () => move(it.key, -1) }, '↑'),
-        h('button', { class: 'icon', title: 'Descendre', onclick: () => move(it.key, 1) }, '↓'),
-        h('button', { class: 'icon', title: 'Retirer', onclick: () => removeItem(it.key) }, '✕'))));
+        h('button', { class: 'icon', title: 'Écouter maintenant', 'aria-label': 'Écouter maintenant', onclick: () => playNow(it.key) }, svgIcon(I_PLAY)),
+        h('button', { class: 'icon', title: 'Monter', 'aria-label': 'Monter', onclick: () => move(it.key, -1) }, svgIcon(I_UP)),
+        h('button', { class: 'icon', title: 'Descendre', 'aria-label': 'Descendre', onclick: () => move(it.key, 1) }, svgIcon(I_DOWN)),
+        h('button', { class: 'icon', title: 'Retirer', 'aria-label': 'Retirer', onclick: () => removeItem(it.key) }, svgIcon(I_X)))));
   });
   if (S.queue.length > MAX) list.append(h('div', { class: 'more' }, '+ ' + (S.queue.length - MAX) + ' autre' + (S.queue.length - MAX > 1 ? 's' : '') + ' dans la file'));
 
